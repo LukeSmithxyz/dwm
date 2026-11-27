@@ -76,6 +76,11 @@ static const Rule rules[] = {
 	{ TERMCLASS,      "spcalc",    NULL,            SPTAG(1),     1,           1,         0,        -1 },
 };
 
+/* window swallowing (dynamicswallow) */
+static const int swaldecay = 3;          /* drop an unused dwmswallow registration after this many new windows; 0 = never */
+static const int swalretroactive = 1;    /* also match windows whose title changes after they appear */
+static const char swalsymbol[] = "👅";   /* shown next to the layout symbol while the focused window is swallowing; "" to hide */
+
 /* layout(s) */
 static float mfact     = 0.55; /* factor of master area size [0.05..0.95] */
 static int nmaster     = 1;    /* number of clients in master area */
@@ -349,6 +354,7 @@ static const Button buttons[] = {
 #endif
 	{ ClkStatusText,        ShiftMask,           Button3,        spawn,          SHCMD(TERMINAL " -e nvim ~/.local/src/dwmblocks/config.h") },
 	{ ClkClientWin,         MODKEY,              Button1,        movemouse,      {0} },
+	{ ClkClientWin,         MODKEY|ShiftMask,    Button1,        swalmouse,      {0} },
 	{ ClkClientWin,         MODKEY,              Button2,        defaultgaps,    {0} },
 	{ ClkClientWin,         MODKEY,              Button3,        resizemouse,    {0} },
 	{ ClkClientWin,		MODKEY,		     Button4,	     incrgaps,       {.i = +1} },
