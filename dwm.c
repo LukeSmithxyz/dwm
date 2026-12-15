@@ -1765,7 +1765,7 @@ stackpos(const Arg *arg) {
 			return -1;
 		for(i = 0, c = selmon->clients; c != selmon->sel; i += ISVISIBLE(c) ? 1 : 0, c = c->next);
 		for(n = i; c; n += ISVISIBLE(c) ? 1 : 0, c = c->next);
-		return MOD(i + GETINC(arg->i), n);
+		return n ? MOD(i + GETINC(arg->i), n) : -1;
 	}
 	else if(arg->i < 0) {
 		for(i = 0, c = selmon->clients; c; i += ISVISIBLE(c) ? 1 : 0, c = c->next);
@@ -2028,6 +2028,8 @@ togglesticky(const Arg *arg)
 	if (!selmon->sel)
 		return;
 	selmon->sel->issticky = !selmon->sel->issticky;
+	if (!ISVISIBLE(selmon->sel))
+		focus(NULL);
 	arrange(selmon);
 }
 
