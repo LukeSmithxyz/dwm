@@ -10,6 +10,7 @@
 
 #define UTF_INVALID 0xFFFD
 #define UTF_SIZ     4
+#define GLYPH_CACHE_SIZE (4 * 1024 * 1024) /* bytes per font */
 
 static const unsigned char utfbyte[UTF_SIZ + 1] = {0x80,    0, 0xC0, 0xE0, 0xF0};
 static const unsigned char utfmask[UTF_SIZ + 1] = {0xC0, 0x80, 0xE0, 0xF0, 0xF8};
@@ -107,7 +108,8 @@ xfont_create(Drw *drw, const char *fontname, FcPattern *fontpattern)
 {
 	Fnt *font;
 	XftFont *xfont = NULL;
-	FcPattern *pattern = NULL;
+	FcPattern *pattern = NULL, *request, *match;
+	XftResult result;
 
 	if (fontname) {
 		/* Using the pattern found at font->xfont->pattern does not yield the
@@ -115,13 +117,23 @@ xfont_create(Drw *drw, const char *fontname, FcPattern *fontpattern)
 		 * FcNameParse; using the latter results in the desired fallback
 		 * behaviour whereas the former just results in missing-character
 		 * rectangles being drawn, at least with some fonts. */
-		if (!(xfont = XftFontOpenName(drw->dpy, drw->screen, fontname))) {
-			fprintf(stderr, "error, cannot load font from name: '%s'\n", fontname);
-			return NULL;
-		}
 		if (!(pattern = FcNameParse((FcChar8 *) fontname))) {
 			fprintf(stderr, "error, cannot parse font name to pattern: '%s'\n", fontname);
-			XftFontClose(drw->dpy, xfont);
+			return NULL;
+		}
+		/* Same as XftFontOpenName(), but with a larger glyph cache. Color emoji do
+		 * not fit into the default 1 MB per font, so Xft would evict and decode
+		 * them again on every redraw. fontconfig does not accept this property in
+		 * a font name, it can only be set on the pattern. */
+		request = FcPatternDuplicate(pattern);
+		FcPatternAddInteger(request, XFT_MAX_GLYPH_MEMORY, GLYPH_CACHE_SIZE);
+		match = XftFontMatch(drw->dpy, drw->screen, request, &result);
+		FcPatternDestroy(request);
+		if (!match || !(xfont = XftFontOpenPattern(drw->dpy, match))) {
+			fprintf(stderr, "error, cannot load font from name: '%s'\n", fontname);
+			if (match)
+				FcPatternDestroy(match);
+			FcPatternDestroy(pattern);
 			return NULL;
 		}
 	} else if (fontpattern) {
